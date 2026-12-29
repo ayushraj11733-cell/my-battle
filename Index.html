@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Simple Battleground</title>
+<style>
+body{margin:0;overflow:hidden;background:#6bbf59;}
+canvas{display:block;}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let player={x:200,y:200,size:20,hp:100};
+let bullets=[];
+let enemies=[];
+let keys={};
+let score=0;
+
+for(let i=0;i<5;i++){
+    enemies.push({
+        x:Math.random()*canvas.width,
+        y:Math.random()*canvas.height,
+        size:20,
+        hp:30
+    });
+}
+
+document.addEventListener("keydown",e=>keys[e.key]=true);
+document.addEventListener("keyup",e=>keys[e.key]=false);
+
+canvas.onclick=e=>{
+    bullets.push({
+        x:player.x,
+        y:player.y,
+        dx:(e.clientX-player.x)/20,
+        dy:(e.clientY-player.y)/20
+    });
+};
+
+function update(){
+
+if(keys["w"])player.y-=4;
+if(keys["s"])player.y+=4;
+if(keys["a"])player.x-=4;
+if(keys["d"])player.x+=4;
+
+bullets.forEach(b=>{
+    b.x+=b.dx;
+    b.y+=b.dy;
+});
+
+enemies.forEach((en,i)=>{
+    let dx=player.x-en.x;
+    let dy=player.y-en.y;
+    let d=Math.sqrt(dx*dx+dy*dy);
+    en.x+=dx/d;
+    en.y+=dy/d;
+
+    bullets.forEach((b,j)=>{
+        if(Math.hypot(b.x-en.x,b.y-en.y)<20){
+            en.hp-=10;
+            bullets.splice(j,1);
+        }
+    });
+
+    if(en.hp<=0){
+        enemies.splice(i,1);
+        score++;
+    }
+
+    if(Math.hypot(player.x-en.x,player.y-en.y)<20){
+        player.hp-=0.1;
+    }
+});
+
+if(enemies.length==0){
+for(let i=0;i<5;i++){
+enemies.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+size:20,
+hp:30
+});
+}
+}
+
+}
+
+function draw(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ctx.fillStyle="blue";
+ctx.beginPath();
+ctx.arc(player.x,player.y,20,0,6.28);
+ctx.fill();
+
+ctx.fillStyle="red";
+enemies.forEach(e=>{
+ctx.beginPath();
+ctx.arc(e.x,e.y,20,0,6.28);
+ctx.fill();
+});
+
+ctx.fillStyle="yellow";
+bullets.forEach(b=>{
+ctx.beginPath();
+ctx.arc(b.x,b.y,5,0,6.28);
+ctx.fill();
+});
+
+ctx.fillStyle="white";
+ctx.font="20px Arial";
+ctx.fillText("HP: "+Math.floor(player.hp),20,30);
+ctx.fillText("Score: "+score,20,60);
+
+if(player.hp<=0){
+ctx.font="60px Arial";
+ctx.fillText("GAME OVER",canvas.width/2-170,canvas.height/2);
+}
+}
+
+function loop(){
+update();
+draw();
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
